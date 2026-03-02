@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mój Planer Node.js</title>
+  <link rel="stylesheet" href="style.css">
+<!--  <style>-->
+<!--      body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #222; color: white; display: flex; justify-content: center; padding-top: 50px; }-->
+<!--      .kontener { background-color: #333; padding: 20px; border-radius: 10px; width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }-->
+<!--      h1 { text-align: center; color: #00d4ff; }-->
+<!--      .formularz { display: flex; gap: 10px; margin-bottom: 20px; }-->
+<!--      input { flex-grow: 1; padding: 10px; border-radius: 5px; border: none; outline: none; }-->
+<!--      button { padding: 10px 20px; background-color: #00d4ff; border: none; border-radius: 5px; color: #000; font-weight: bold; cursor: pointer; transition: 0.3s; }-->
+<!--      button:hover { background-color: #00aacc; }-->
+<!--      ul { list-style: none; padding: 0; }-->
+<!--      li { background: #444; margin-bottom: 5px; padding: 10px; border-radius: 5px; display: flex; justify-content: space-between; align-items: center; }-->
+<!--      .id-znacznik { color: #888; font-size: 0.8em; margin-right: 10px; }-->
+<!--  </style>-->
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+
+</head>
+<body>
+
+<div class="kontener">
+  <h1>Planer Zadań</h1>
+
+  <div class="formularz">
+    <input type="text" id="wpis" placeholder="Co masz do zrobienia?">
+    <button onclick="dodajZadanie()">DODAJ</button>
+  </div>
+
+  <ul id="lista-zadan"></ul>
+
+  <div class="formularz">
+    <input type="number" id="IdDoUsuniecia" placeholder="ktorego taska chcesz usunac? Podaj jego id">
+    <button onclick="usunZadanie()">USUN</button>
+  </div>
+
+  <div class="formularz">
+    <input type="number" id="idDoZmiany" placeholder="podaj id ktore chcesz zmienic">
+    <input type="text" id="taskDoZmiany" placeholder="wpisz nowa wersje taska">
+    <button onclick="zedytujZadanie()">EDYTUJ</button>
+  </div>
+</div>
+
+<script>
+  async function pobierzZadania(){
+    const odpowiedz=await fetch('/zadania');
+    const zadania = await odpowiedz.json();
+    const lista = document.getElementById('lista-zadan');
+    lista.innerHTML='';
+    zadania.forEach(zadanie=>{
+      const elementLi=document.createElement('li');
+      elementLi.innerHTML=`<span> <span class="id-znacznik">#${zadanie.id}</span>${zadanie.tresc}</span>` ;
+
+      lista.appendChild(elementLi);
+    })
+
+  }
+
+  async function dodajZadanie(){
+    const poleWpiszZadanie=document.getElementById('wpis');
+    const tekst=poleWpiszZadanie.value;
+    if(!tekst) return alert("trzeba cos wpisac");
+
+    const odpowiedz=await fetch('/zadania',{
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({tresc:tekst})
+
+    });
+    const wynik=await odpowiedz.json();
+    if(wynik.success){
+      poleWpiszZadanie.value='';
+      await pobierzZadania();
+      // alert(wynik.message);
+
+
+    }
+    else{
+      alert(wynik.error);
+    }
+
+  }
+
+
+  async function usunZadanie(){
+    const poleId=document.getElementById("IdDoUsuniecia")
+    const idDoKasacji=poleId.value;
+    if(!idDoKasacji) return alert("nie ma takiego id");
+
+    const odpowiedz=await fetch(`/zadania/${idDoKasacji}`,{
+      method: 'DELETE'
+
+    });
+    const wynik = await odpowiedz.json();
+    if(wynik.success){
+      poleId.value="";
+      await pobierzZadania();
+    }
+    else{
+      alert(wynik.message);
+      poleId.value="";
+      console.log("serwer zglosil blad: ", wynik.message);
+    }
+  }
+
+  async function zedytujZadanie(){
+    const poleId=document.getElementById("idDoZmiany");
+    const poleTaska=document.getElementById("taskDoZmiany");
+
+    const idZmiana=poleId.value;
+    const taskZmiana=poleTaska.value;
+
+    const odpowiedz=await fetch(`/zadania/${idZmiana}`,{
+      method: 'PUT',
+      headers:{
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ tresc: taskZmiana })
+    });
+
+    const wynik = await odpowiedz.json();
+    if(wynik.success){
+      poleId.value = "";
+      poleTaska.value = "";
+      await pobierzZadania();
+      alert(wynik.message);
+    }
+    else{
+      poleId.value = "";
+      poleTaska.value = "";
+      alert(wynik.message);
+    }
+
+
+  }
+
+  pobierzZadania();
+
+</script>
+
+</body>
+</html>

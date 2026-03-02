@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  # --- SERWIS 1: BAZA DANYCH ---
+  baza-mysql:
+    image: mysql:8.0
+    container_name: kontener-bazy
+    restart: always
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: tajnehaslo  # Ustawiamy hasło
+      MYSQL_DATABASE: planer_db        # Nazwa bazy
+    ports:
+      - "3306:3306" # Dostęp z zewnątrz (np. żeby podglądać dane)
+    volumes:
+      # To wrzuca Twój plik SQL do bazy przy starcie
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  # --- SERWIS 2: TWOJA APLIKACJA ---
+  mojanodeapka:
+    build: .             # Buduj z tego folderu (użyj Dockerfile)
+    container_name: kontener-node
+    restart: always
+    ports:
+      - "3000:3000"      # Udostępnij port 3000 na świat
+    depends_on:
+      - baza-mysql       # Czekaj, aż baza wstanie
+    environment:
+      DB_HOST: baza-mysql  # <--- KLUCZOWE: Nazwa serwisu powyżej!
+      DB_USER: root
+      DB_PASSWORD: tajnehaslo
+      DB_NAME: planer_db
